@@ -47,6 +47,7 @@ export default function Home() {
   async function runTeam(event: FormEvent) {
     event.preventDefault();
     if (!task.trim() || running) return;
+    const submittedTask = task.trim();
     setRunning(true);
     setMessages([]);
 
@@ -58,7 +59,7 @@ export default function Home() {
         agent: agent.name,
         role: agent.role,
         color: agent.color,
-        content: demoResponse(agent.id, task),
+        content: demoResponse(agent.id, submittedTask),
       })));
     } catch (error) {
       setMessages([{ agent: "System", role: "Chyba", content: error instanceof Error ? error.message : "Spusteni se nezdařilo." }]);
@@ -141,8 +142,20 @@ export default function Home() {
 
         <form onSubmit={runTeam} style={{ borderTop: "1px solid #202430", padding: "16px 28px 20px" }}>
           <div style={{ maxWidth: 760, margin: "0 auto", display: "flex", gap: 10 }}>
-            <textarea value={task} onChange={(event) => setTask(event.target.value)} placeholder="Popiš úkol pro tým..." rows={2} style={{ flex: 1, resize: "none", borderRadius: 12, border: "1px solid #303642", background: "#11151e", color: "#edf0f7", padding: "13px 14px", outline: "none" }} />
-            <button disabled={running || !task.trim()} style={{ alignSelf: "stretch", width: 48, borderRadius: 12, border: 0, background: running ? "#303642" : "#6178ff", color: "white", fontSize: 18 }}>{running ? "…" : "↑"}</button>
+            <textarea
+              value={task}
+              onChange={(event) => setTask(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="Popiš úkol pro tým..."
+              rows={2}
+              style={{ flex: 1, resize: "none", borderRadius: 12, border: "1px solid #303642", background: "#11151e", color: "#edf0f7", padding: "13px 14px", outline: "none" }}
+            />
+            <button type="submit" disabled={running || !task.trim()} style={{ alignSelf: "stretch", width: 48, borderRadius: 12, border: 0, background: running ? "#303642" : "#6178ff", color: "white", fontSize: 18 }}>{running ? "…" : "↑"}</button>
           </div>
         </form>
       </section>
