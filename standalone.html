@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Team</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #090b10; color: #edf0f7; font-family: Arial, sans-serif; }
+    main { min-height: 100vh; display: grid; grid-template-columns: 252px minmax(0, 1fr) 320px; }
+    aside { background: #0d1017; padding: 20px 16px; border-right: 1px solid #202430; }
+    aside:last-child { border-right: 0; border-left: 1px solid #202430; }
+    .brand { display:flex; align-items:center; gap:10px; margin-bottom:28px; }
+    .mark { width:34px; height:34px; border-radius:9px; background:#6178ff; display:grid; place-items:center; font-weight:800; }
+    .new, .add { width:100%; border:1px solid #303642; border-radius:8px; background:#151925; color:#dfe4ef; padding:10px 12px; text-align:left; }
+    .add { margin-top:8px; border-style:dashed; background:transparent; color:#9da4b5; text-align:center; }
+    .section-title { color:#858b9b; font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin:26px 0 10px; }
+    .agent { display:flex; align-items:center; gap:10px; padding:9px 4px; }
+    .agent-dot { width:30px; height:30px; border:0; border-radius:50%; color:#090b10; font-weight:800; }
+    .agent-name { font-size:14px; font-weight:700; }
+    .agent-role { color:#767d8d; font-size:11px; margin-top:2px; }
+    section { display:flex; flex-direction:column; min-height:100vh; }
+    header { height:72px; border-bottom:1px solid #202430; display:flex; align-items:center; justify-content:space-between; padding:0 28px; }
+    .header-title { font-weight:750; }
+    .header-sub { color:#7e8595; font-size:12px; margin-top:4px; }
+    .badge { color:#7e8595; font-size:12px; border:1px solid #282d39; border-radius:999px; padding:7px 10px; }
+    #messages { flex:1; padding:28px; overflow-y:auto; }
+    .empty { max-width:720px; margin:20vh auto 0; text-align:center; }
+    .empty-mark { width:54px; height:54px; border-radius:16px; background:#171c28; display:grid; place-items:center; margin:0 auto 18px; color:#7c9cff; font-size:24px; }
+    .empty h1 { margin:0; font-size:30px; }
+    .empty p { color:#858b9b; margin-top:10px; }
+    .list { max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+    article { border:1px solid #242936; background:#11151e; border-radius:14px; padding:18px; }
+    .message-head { display:flex; align-items:center; gap:9px; margin-bottom:10px; }
+    .avatar { width:28px; height:28px; border-radius:50%; color:#090b10; display:grid; place-items:center; font-weight:800; font-size:12px; }
+    .message-name { font-size:14px; font-weight:800; }
+    .message-role { color:#7e8595; font-size:11px; }
+    .content { color:#cfd4df; line-height:1.7; white-space:pre-wrap; }
+    form { border-top:1px solid #202430; padding:16px 28px 20px; }
+    .composer { max-width:760px; margin:0 auto; display:flex; gap:10px; }
+    textarea { flex:1; resize:none; border-radius:12px; border:1px solid #303642; background:#11151e; color:#edf0f7; padding:13px 14px; outline:none; }
+    #send { align-self:stretch; width:48px; border-radius:12px; border:0; background:#6178ff; color:white; font-size:18px; }
+    #send:disabled { background:#303642; cursor:not-allowed; }
+    #activity { display:flex; flex-direction:column; gap:8px; }
+    .activity-item { display:flex; gap:9px; align-items:center; color:#aab1bf; font-size:13px; }
+    .activity-dot { width:7px; height:7px; border-radius:50%; }
+    @media (max-width: 900px) { main { grid-template-columns: 220px minmax(0,1fr); } main > aside:last-child { display:none; } }
+    @media (max-width: 640px) { main { display:block; } main > aside:first-child { display:none; } section { min-height:100vh; } }
+  </style>
+</head>
+<body>
+  <main>
+    <aside>
+      <div class="brand"><div class="mark">A</div><strong>Agent Team</strong></div>
+      <button class="new" type="button" id="newTask">+ Nový úkol</button>
+      <div class="section-title">Tým</div>
+      <div id="agents"></div>
+      <button class="add" type="button" id="addAgent">+ Přidat agenta</button>
+    </aside>
+    <section>
+      <header>
+        <div><div class="header-title">Pracovní prostor</div><div class="header-sub" id="activeCount">3 aktivních agentů</div></div>
+        <div class="badge">○ Demo režim</div>
+      </header>
+      <div id="messages">
+        <div class="empty"><div class="empty-mark">✦</div><h1>Co má tým udělat?</h1><p>Zadej úkol a agenti připraví postup, fakta i finální výstup.</p></div>
+      </div>
+      <form id="composer">
+        <div class="composer">
+          <textarea id="task" placeholder="Popiš úkol pro tým..." rows="2"></textarea>
+          <button id="send" type="submit">↑</button>
+        </div>
+      </form>
+    </section>
+    <aside><div class="section-title" style="margin-top:0">Aktivita</div><div id="activity"></div></aside>
+  </main>
+  <script>
+    const agents = [
+      {id:"planner", name:"Planner", role:"Rozhoduje o postupu a rozdeli ukoly", color:"#7c9cff", enabled:true},
+      {id:"researcher", name:"Researcher", role:"Sbira fakta, moznosti a rizika", color:"#a78bfa", enabled:true},
+      {id:"writer", name:"Writer", role:"Zpracuje vystup v prehlednou formu", color:"#38bdf8", enabled:true}
+    ];
+
+    function renderAgents() {
+      document.getElementById("agents").innerHTML = agents.map((agent, index) =>
+        `<div class="agent"><button type="button" class="agent-dot" data-index="${index}" title="${agent.enabled ? "Vypnout" : "Zapnout"} agenta" style="background:${agent.enabled ? agent.color : "#303441"}">${agent.name[0]}</button><div><div class="agent-name">${agent.name}</div><div class="agent-role">${agent.role}</div></div></div>`
+      ).join("");
+      document.getElementById("activeCount").textContent = `${agents.filter(a => a.enabled).length} aktivních agentů`;
+    }
+
+    function response(agent, task) {
+      if (agent.id === "planner") return `Plán pro úkol „${task}“:\n\n1. Upřesnit požadovaný výsledek\n2. Rozdělit práci na malé části\n3. Vypracovat první verzi\n4. Zkontrolovat výsledek\n\nDoporučené pořadí: cíle, práce, kontrola.`;
+      if (agent.id === "researcher") return `Před realizací úkolu „${task}“ ověř:\n\n• Co je vstup a výstup\n• Jaké platí omezení\n• Kde mohou být rizika\n• Jak se bude výsledek měřit`;
+      if (agent.id === "writer") return `Výsledek pro úkol „${task}“:\n\n**Cíl**\nStručně popsat požadovaný výsledek.\n\n**Postup**\nRozdělit práci do konkrétních kroků.\n\n**Kontrola**\nOvěřit kvalitu a splnění zadání.`;
+      return `Kontrola úkolu „${task}“:\n\n• Výstup musí být použitelný\n• Kroky musí být ověřitelné\n• Rizika musí být označená`;
+    }
+
+    function sendTask(event) {
+      if (event) event.preventDefault();
+      const task = document.getElementById("task").value.trim();
+      if (!task) return;
+      const active = agents.filter(agent => agent.enabled);
+      if (!active.length) { alert("Musí být aktivní alespoň jeden agent."); return; }
+      document.getElementById("messages").innerHTML = `<div class="list">${active.map(agent =>
+        `<article><div class="message-head"><span class="avatar" style="background:${agent.color}">${agent.name[0]}</span><div><div class="message-name">${agent.name}</div><div class="message-role">${agent.role}</div></div></div><div class="content">${response(agent, task)}</div></article>`
+      ).join("")}</div>`;
+      document.getElementById("activity").innerHTML = active.map(agent =>
+        `<div class="activity-item"><span class="activity-dot" style="background:${agent.color}"></span>${agent.name} dokončil úkol</div>`
+      ).join("");
+    }
+
+    document.getElementById("composer").addEventListener("submit", sendTask);
+    document.getElementById("task").addEventListener("keydown", function(event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendTask();
+      }
+    });
+    document.getElementById("agents").addEventListener("click", function(event) {
+      const button = event.target.closest("[data-index]");
+      if (!button) return;
+      const agent = agents[Number(button.dataset.index)];
+      agent.enabled = !agent.enabled;
+      renderAgents();
+    });
+    document.getElementById("addAgent").addEventListener("click", function() {
+      const number = agents.length + 1;
+      agents.push({id:`agent-${number}`, name:`Agent ${number}`, role:"Specialni ukol a kontrola kvality", color:"#34d399", enabled:true});
+      renderAgents();
+    });
+    document.getElementById("newTask").addEventListener("click", function() {
+      document.getElementById("task").value = "";
+      document.getElementById("messages").innerHTML = `<div class="empty"><div class="empty-mark">✦</div><h1>Co má tým udělat?</h1><p>Zadej úkol a agenti připraví postup, fakta i finální výstup.</p></div>`;
+      document.getElementById("activity").innerHTML = "";
+      document.getElementById("task").focus();
+    });
+    renderAgents();
+  </script>
+</body>
+</html>
