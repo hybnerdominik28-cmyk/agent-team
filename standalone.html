@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Agent Team</title>
   <style>
     :root { color-scheme: dark; }
@@ -66,10 +69,10 @@
       <div id="messages">
         <div class="empty"><div class="empty-mark">✦</div><h1>Co má tým udělat?</h1><p>Zadej úkol a agenti připraví postup, fakta i finální výstup.</p></div>
       </div>
-      <form id="composer">
+      <form id="composer" onsubmit="sendTask(event)">
         <div class="composer">
-          <textarea id="task" placeholder="Popiš úkol pro tým..." rows="2"></textarea>
-          <button id="send" type="submit">↑</button>
+          <textarea id="task" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendTask(event)}" placeholder="Popiš úkol pro tým..." rows="2"></textarea>
+          <button id="send" type="button" onclick="sendTask(event)">↑</button>
         </div>
       </form>
     </section>
